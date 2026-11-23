@@ -6,3 +6,12 @@ node_modules/
 /blob-report/
 /playwright/.cache/
 /playwright/.auth/
+
+# Environment files (only the example is committed)
+env/.env.*
+!env/.env.example
+
+# Local / agent files
+.DS_Store
+.claude/settings.local.json
+.playwright-cli/
