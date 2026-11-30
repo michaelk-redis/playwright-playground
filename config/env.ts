@@ -13,18 +13,18 @@ type RequiredKey = (typeof REQUIRED)[number];
 
 const missing = REQUIRED.filter((key) => !process.env[key]);
 if (missing.length > 0) {
-  throw new Error(
-    `Missing environment variables: ${missing.join(', ')}.\n` +
-      `  Looked in: ${fs.existsSync(envFile) ? envFile : `${envFile} (file not found)`} and the shell.\n` +
-      `  Fix: copy env/.env.example to env/.env.${environment} and fill it in, or export the variables.`,
-  );
+    throw new Error(
+        `Missing environment variables: ${missing.join(', ')}.\n` +
+            `  Looked in: ${fs.existsSync(envFile) ? envFile : `${envFile} (file not found)`} and the shell.\n` +
+            `  Fix: copy env/.env.example to env/.env.${environment} and fill it in, or export the variables.`
+    );
 }
 
 const read = (key: RequiredKey): string => process.env[key] as string;
 
 /** Typed, validated environment values. Read these instead of process.env. */
 export const env = {
-  environment,
-  appUrl: read('APP_URL'),
-  apiUrl: read('API_URL'),
+    environment,
+    appUrl: read('APP_URL'),
+    apiUrl: read('API_URL'),
 } as const;
