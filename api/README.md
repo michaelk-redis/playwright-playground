@@ -1,4 +1,5 @@
 # API clients
 
-One class per resource: `<resource>.client.ts`, wrapping the `request` fixture.
-Return typed responses; specs assert. Import as `@api/...`.
+One class per resource in `<resource>.client.ts`. Clients use Playwright's
+`APIRequestContext` and return typed responses. Specs own assertions about the
+workflow. Import clients as `@api/...`.

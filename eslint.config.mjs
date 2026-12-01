@@ -14,6 +14,7 @@ export default defineConfig(
       'test-results/',
       'blob-report/',
       'playwright/.cache/',
+      'platform-home-assignment/',
     ],
   },
   js.configs.recommended,

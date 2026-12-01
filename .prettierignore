@@ -4,5 +4,6 @@ blob-report
 package-lock.json
 .claude
 .playwright-cli
+platform-home-assignment/
 # Bundled Playwright CLI skill documentation
 .agents/skills/playwright-cli/

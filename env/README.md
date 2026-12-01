@@ -1,4 +1,5 @@
 # Env files
 
-Commit only `.env.example`. Real files (`.env.dev`, `.env.staging`) are gitignored.
-Pick one with `ENVIRONMENT=<name>`; shell variables win over the file.
+Keep credentials in an ignored env file or in your shell. The default `dev` environment
+reads `.env.dev` first, then `.env` for missing values. Set `ENVIRONMENT=<name>` to
+read `.env.<name>`. Shell variables take priority.

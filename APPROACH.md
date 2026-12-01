@@ -21,7 +21,7 @@ flaky test, never raise timeouts or retries to hide it.
 ```bash
 npx playwright test                          # all projects (ui + api)
 npx playwright test --project=ui
-npx playwright test tests/ui/smoke.spec.ts   # one file
+npx playwright test tests/ui/manual-remediation.spec.ts   # one file
 npx playwright test -g "login"               # by title; --grep @smoke by tag
 npx playwright test --headed
 npx playwright test --debug                  # inspector
@@ -52,17 +52,17 @@ Refs (`e15`) are for the CLI only; never put them in a test.
 
 ## 3. Structure
 
-| Folder                        | Holds                                           | File name                               |
-| ----------------------------- | ----------------------------------------------- | --------------------------------------- |
-| `tests/ui`, `tests/api`       | specs, one Playwright project each              | `<feature>.spec.ts`                     |
-| `pages/`, `pages/components/` | page objects, reusable UI parts                 | `<name>.page.ts`, `<name>.component.ts` |
-| `api/`                        | API client classes                              | `<resource>.client.ts`                  |
-| `fixtures/`                   | `index.ts` entry + fixture files                | `<kind>.fixture.ts`                     |
-| `helpers/`                    | plain functions (logger, masking, retry)        | `<topic>.ts`                            |
-| `test-data/`                  | factories, curated sets                         | `<thing>.factory.ts`                    |
-| `constants/`                  | routes, endpoints, messages, expected texts     | `<area>.ts`                             |
-| `config/env.ts`               | the only `process.env` reader                   |                                         |
-| `env/`                        | `.env.example` committed, `.env.<name>` ignored |                                         |
+| Folder                        | Holds                                       | File name                               |
+| ----------------------------- | ------------------------------------------- | --------------------------------------- |
+| `tests/ui`, `tests/api`       | specs, one Playwright project each          | `<feature>.spec.ts`                     |
+| `pages/`, `pages/components/` | page objects, reusable UI parts             | `<name>.page.ts`, `<name>.component.ts` |
+| `api/`                        | API client classes                          | `<resource>.client.ts`                  |
+| `fixtures/`                   | `index.ts` entry + fixture files            | `<kind>.fixture.ts`                     |
+| `helpers/`                    | plain functions (logger, masking, retry)    | `<topic>.ts`                            |
+| `test-data/`                  | factories, curated sets                     | `<thing>.factory.ts`                    |
+| `constants/`                  | routes, endpoints, messages, expected texts | `<area>.ts`                             |
+| `config/env.ts`               | the only `process.env` reader               |                                         |
+| `env/`                        | local env files and setup instructions      |                                         |
 
 Aliases: `@pages/...`, `@api/...`, `@fixtures/...`, `@config/...`, `@constants/...`, `@test-data/...`, `@helpers/...`.
 
@@ -304,43 +304,23 @@ Reuse a UI session: add a `setup` project (`testMatch: /.*\.setup\.ts/`), list i
 
 ## 9. Logging
 
-Everything is logged, no levels. Log what the test did and saw, attached to the test so it lands in the report.
+Tests and fixtures can request `logger`. Page objects, API clients, and infrastructure code can
+import the same logger from `@helpers/logger`. It writes timestamped `info` messages to stdout
+and `error` messages to stderr. Playwright captures both streams in the test report.
 
 ```ts
-// helpers/logger.ts
-import { test } from '@playwright/test';
-
-/** Print and attach one line to the current test. */
-export const log = (message: string): void => {
-  const line = `${new Date().toISOString()} ${message}`;
-  console.log(line);
-  test.info().annotations.push({ type: 'log', description: line });
-};
-
-/** Attach a JSON body (request or response) to the report. */
-export const logJson = async (name: string, body: unknown): Promise<void> => {
-  await test.info().attach(name, {
-    body: JSON.stringify(body, null, 2),
-    contentType: 'application/json',
-  });
-};
+test('reports that the API is healthy', async ({ request, logger }) => {
+  const response = await request.get(ENDPOINTS.health);
+  logger.info(`Health check returned HTTP ${response.status()}.`);
+  expect(response.status()).toBe(200);
+});
 ```
 
-```ts
-const res = await orders.create(payload);
-log(`POST ${ENDPOINTS.orders} -> ${res.status()}`);
-await logJson('create order request', payload);
-await logJson('create order response', await res.json());
-```
-
-- Wrap each logical action in `test.step('...')`: steps show as a tree in every reporter and in the trace.
-- Log a failed API call's status and body before the `expect`, so the report shows why.
-- Page console and errors: log from `page.on('console', ...)` and `page.on('pageerror', ...)`; put the
-  listeners in a fixture so every test gets them.
-- Mask secrets (`Authorization`, passwords, tokens) before logging. Traces still record `fill()` values and
-  headers, so use demo accounts only.
-- Config keeps `trace`, `screenshot` and `video` at `'on'` for now. Before a real or CI run use
-  `retain-on-failure` / `only-on-failure`.
+API fixtures log the method, path, query parameters, request payload, response status, and
+JSON response body. In the HTML report, open the API call under **Test Steps** to inspect its
+request payload and response attachment. The response label includes the HTTP status. The
+same call ID appears in the terminal logs. Credential fields are redacted, and headers and
+binary data are omitted.
 
 ## 10. Reports
 
